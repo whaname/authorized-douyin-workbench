@@ -1,0 +1,48 @@
+{% extends "base.html" %}
+{% block title %}下载任务 · 授权视频下载工作台{% endblock %}
+{% block head_extra %}{% endblock %}
+{% block content %}
+{% if job.status in ['queued', 'running'] %}<meta http-equiv="refresh" content="2">{% endif %}
+<div class="page-head">
+  <div>
+    <a class="back" href="/accounts/{{ job.account_id }}">← 返回视频清单</a>
+    <p class="eyebrow">下载任务 {{ job.id }}</p>
+    <h1>{{ job.message }}</h1>
+  </div>
+  <span class="status large {{ job.status }}">{{ job.status|status_label }}</span>
+</div>
+
+{% set touched = job.completed + job.failed + job.skipped %}
+{% set percent = ((touched / job.total * 100)|round(0, 'floor'))|int if job.total else 100 %}
+<section class="card progress-card">
+  <div class="progress-top"><strong>{{ touched }} / {{ job.total }} 条已处理</strong><span>{{ percent }}%</span></div>
+  <div class="progress-track"><span style="width: {{ percent }}%"></span></div>
+  <div class="metrics">
+    <div><strong>{{ job.completed }}</strong><span>本次下载</span></div>
+    <div><strong>{{ job.skipped }}</strong><span>已有跳过</span></div>
+    <div><strong>{{ job.failed }}</strong><span>失败</span></div>
+  </div>
+  {% if job.status in ['queued', 'running'] %}
+  <form action="/downloads/{{ job.id }}/cancel" method="post" onsubmit="return confirm('取消后，已完成的视频会保留，未开始的不会下载。确定取消？')">
+    <button class="button danger" type="submit">取消剩余任务</button>
+  </form>
+  {% endif %}
+  {% if job.error %}<p class="hint warn">{{ job.error }}</p>{% endif %}
+</section>
+
+<section class="section-block">
+  <div class="section-head"><h2>逐条结果</h2></div>
+  <div class="item-list">
+    {% for item in job['items'] %}
+    <div class="item-row">
+      <span class="status {{ item.status }}">{{ item.status|item_status_label }}</span>
+      <span class="item-main"><strong>{{ item.title }}</strong><small>作品 {{ item.aweme_id }}{% if item.bytes %} · {{ item.bytes|filesize }}{% endif %}</small>{% if item.error %}<em>{{ item.error }}</em>{% endif %}</span>
+      {% if item.status in ['downloaded', 'skipped'] and item.file_path %}
+      <a class="button small" href="/files/{{ job.id }}/{{ item.aweme_id }}" target="_blank">播放 / 保存位置</a>
+      {% endif %}
+    </div>
+    {% endfor %}
+  </div>
+</section>
+{% endblock %}
+

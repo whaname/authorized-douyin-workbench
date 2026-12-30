@@ -1,0 +1,28 @@
+name: tests
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  windows:
+    runs-on: windows-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install locked dependencies
+        shell: pwsh
+        run: |
+          python -m pip install uv==0.14.0
+          uv sync --frozen --python 3.12
+      - name: Run automated tests
+        shell: pwsh
+        run: .\.venv\Scripts\python.exe -m pytest -q
+

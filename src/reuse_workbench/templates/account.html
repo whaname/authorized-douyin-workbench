@@ -1,0 +1,76 @@
+{% extends "base.html" %}
+{% block title %}{{ account.display_name }} · 视频清单{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div>
+    <a class="back" href="/">← 返回</a>
+    <p class="eyebrow">第 3 步 · 选择要下载的视频</p>
+    <h1>{{ account.display_name }}</h1>
+    <p class="lead">当前清单共 {{ items|length }} 条视频，已有 {{ existing|length }} 条保存在本机。图文作品未列入。</p>
+  </div>
+  <a class="button" href="/">换一个账号</a>
+</div>
+
+<form action="/downloads" method="post" id="download-form">
+  <input type="hidden" name="account_id" value="{{ account.id }}">
+  <div class="selection-bar">
+    <label class="checkline"><input type="checkbox" id="select-all"> 全选当前清单</label>
+    <span class="selection-count" id="selection-count">已选 0 条</span>
+    <span class="grow"></span>
+    <label class="checkline compact"><input type="checkbox" name="authorized" value="yes" required>
+      我确认拥有这些视频的下载与使用授权</label>
+    <button class="button primary" type="submit" id="download-button" disabled>下载所选视频</button>
+  </div>
+
+  {% if items %}
+  <div class="video-grid">
+    {% for item in items %}
+    <article class="video-card">
+      <label class="video-select">
+        <input type="checkbox" name="aweme_ids" value="{{ item.aweme_id }}">
+        <span class="cover-wrap">
+          {% if item.cover_path %}<img src="/covers/{{ account.id }}/{{ item.aweme_id }}" alt="" loading="lazy" onerror="this.remove()">{% endif %}
+          <span class="cover-placeholder">视频</span>
+          {% if item.duration_ms %}<span class="duration">{{ item.duration_ms|duration }}</span>{% endif %}
+          {% if item.aweme_id in existing %}<span class="owned">已在本机</span>{% endif %}
+        </span>
+      </label>
+      <div class="video-body">
+        <h3 title="{{ item.title }}">{{ item.title }}</h3>
+        <p class="video-meta">{{ item.published_at[:10] if item.published_at else '发布时间未知' }} · 赞 {{ item.digg_count }} · 评 {{ item.comment_count }}</p>
+        <p class="video-id">作品 ID {{ item.aweme_id }}</p>
+      </div>
+    </article>
+    {% endfor %}
+  </div>
+  {% else %}
+  <div class="empty">这次没有读到视频。可能是登录已过期、账号没有视频，或平台暂时拒绝了读取。</div>
+  {% endif %}
+</form>
+{% endblock %}
+{% block scripts %}
+<script>
+(() => {
+  const boxes = [...document.querySelectorAll('input[name="aweme_ids"]')];
+  const all = document.getElementById('select-all');
+  const count = document.getElementById('selection-count');
+  const button = document.getElementById('download-button');
+  const refresh = () => {
+    const selected = boxes.filter(box => box.checked).length;
+    count.textContent = `已选 ${selected} 条`;
+    button.disabled = selected === 0;
+    button.textContent = selected ? `下载所选 ${selected} 条视频` : '下载所选视频';
+    all.checked = boxes.length > 0 && selected === boxes.length;
+    all.indeterminate = selected > 0 && selected < boxes.length;
+  };
+  all.addEventListener('change', () => { boxes.forEach(box => box.checked = all.checked); refresh(); });
+  boxes.forEach(box => box.addEventListener('change', refresh));
+  document.getElementById('download-form').addEventListener('submit', event => {
+    const selected = boxes.filter(box => box.checked).length;
+    if (!selected || !confirm(`将逐条下载 ${selected} 条视频。下载期间请保持页面打开，是否继续？`)) event.preventDefault();
+  });
+  refresh();
+})();
+</script>
+{% endblock %}
+

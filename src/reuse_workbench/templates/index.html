@@ -1,0 +1,101 @@
+{% extends "base.html" %}
+{% block title %}抖音账号视频下载 · 授权视频下载工作台{% endblock %}
+{% block content %}
+<section class="hero">
+  <div>
+    <p class="eyebrow">先看清单，再选视频</p>
+    <h1>粘贴账号主页，勾选你需要的视频。</h1>
+    <p class="lead">读取时打开一个正常浏览器窗口，由页面自己加载作品；不先下载视频。下载时一次只处理一条，不轮换代理、不绕过验证码。</p>
+  </div>
+  <aside class="policy-card">
+    <strong>使用边界</strong>
+    <p>只处理你拥有或已获授权的账号内容。低频访问可以降低异常风险，但任何工具都不能保证平台绝不限流或封禁。</p>
+  </aside>
+</section>
+
+<section class="grid-two">
+  <article class="card">
+    <div class="section-head">
+      <div>
+        <p class="eyebrow">第 1 步</p>
+        <h2>登录抖音</h2>
+      </div>
+      <span class="status {{ 'ok' if logged_in else 'wait' }}">{{ session.message }}</span>
+    </div>
+    <p class="muted">点击后会在本机打开一个独立浏览器窗口。请你自己完成登录；工具只在本项目数据目录保存会话，不读取账号密码。</p>
+    <form action="/login" method="post" class="inline-form">
+      <button class="button primary" type="submit">{{ '重新登录' if logged_in else '打开登录窗口' }}</button>
+      <span class="hint">窗口最长等待 5 分钟；登录成功后自动关闭</span>
+    </form>
+    <details class="advanced">
+      <summary>无法打开浏览器？导入自己导出的 Cookie JSON</summary>
+      <form action="/login/import" method="post" class="inline-form">
+        <input name="cookie_file" type="text" placeholder="本机文件绝对路径，例如 C:\Users\你\cookies.json" required>
+        <button class="button" type="submit">导入本机会话</button>
+      </form>
+      <p class="hint">文件只在你的电脑上由官方下载组件读取，请不要把 Cookie 内容粘贴到聊天或日志中。</p>
+    </details>
+  </article>
+
+  <article class="card emphasis">
+    <p class="eyebrow">第 2 步</p>
+    <h2>读取账号作品</h2>
+    <p class="muted">读取时也会打开浏览器窗口；请保持窗口打开。如页面要求人工验证，请你在窗口内完成，工具不会自动破解。</p>
+    <form action="/accounts/refresh" method="post" class="stack">
+      <label for="account_url">抖音账号主页链接</label>
+      <input id="account_url" name="account_url" type="text" required autocomplete="off"
+             placeholder="https://www.douyin.com/user/MS4wLjABAAAA…">
+      <div class="row">
+        <div class="field">
+          <label for="limit">这次先读取</label>
+          <select id="limit" name="limit">
+            <option value="20">20 条</option>
+            <option value="50" selected>50 条</option>
+            <option value="100">100 条</option>
+            <option value="200">200 条</option>
+            <option value="0">全部（可能读取较久）</option>
+          </select>
+        </div>
+        <button class="button primary grow" type="submit" {% if not logged_in %}disabled{% endif %}>显示视频清单</button>
+      </div>
+      <label class="checkline"><input type="checkbox" name="authorized" value="yes" required>
+        我确认这是本人账号，或我已获授权查看和下载其中内容</label>
+      {% if not logged_in %}<p class="hint warn">请先完成左侧登录。</p>{% endif %}
+    </form>
+  </article>
+</section>
+
+<section class="section-block">
+  <div class="section-head">
+    <div><p class="eyebrow">素材来源</p><h2>已读取的账号</h2></div>
+    <span class="muted">{{ accounts|length }} 个</span>
+  </div>
+  {% if accounts %}
+  <div class="account-grid">
+    {% for account in accounts %}
+    <a class="account-card" href="/accounts/{{ account.id }}">
+      <span class="avatar">{{ account.display_name[:1] }}</span>
+      <span><strong>{{ account.display_name }}</strong><small>{{ account.item_count }} 条视频 · {{ account.fetched_at[:16]|replace('T',' ') }}</small></span>
+      <span class="arrow">→</span>
+    </a>
+    {% endfor %}
+  </div>
+  {% else %}<div class="empty">还没有读取账号。完成登录后，粘贴一个账号主页链接开始。</div>{% endif %}
+</section>
+
+<section class="section-block">
+  <div class="section-head"><div><p class="eyebrow">下载记录</p><h2>最近任务</h2></div></div>
+  {% if jobs %}
+  <div class="job-list">
+    {% for job in jobs %}
+    <a class="job-row" href="/downloads/{{ job.id }}">
+      <span class="status {{ job.status }}">{{ job.status|status_label }}</span>
+      <span class="job-main"><strong>{{ job.message }}</strong><small>{{ job.created_at[:19]|replace('T',' ') }} · {{ job.completed }} 完成 / {{ job.skipped }} 已存在 / {{ job.failed }} 失败</small></span>
+      <span class="arrow">→</span>
+    </a>
+    {% endfor %}
+  </div>
+  {% else %}<div class="empty">暂无下载任务。</div>{% endif %}
+</section>
+{% endblock %}
+
